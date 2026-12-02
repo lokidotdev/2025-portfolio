@@ -24,8 +24,8 @@ export const projectsList: Project[] = [
   ],
   categories: ["fullstack", "frontend"],
   pages: ["home", "projects"],
-  badge: "55K+ visits/m",
-  liveBadge: "designengVisits",
+  badge: "11K+ views/m",
+  liveBadge: "designeng",
 },
   {
     name: "oxyn",
@@ -38,6 +38,8 @@ export const projectsList: Project[] = [
     ],
     categories: ["frontend"],
     pages: ["home", "projects"],
+    badge: "26K+ views/m",
+    liveBadge: "oxyn",
   },
   {
     name: "wobli",
@@ -50,6 +52,8 @@ export const projectsList: Project[] = [
     ],
     categories: ["frontend"],
     pages: ["home", "projects"],
+    badge: "17K+ views/m",
+    liveBadge: "wobli",
   },
   {
     name: "Portfolio 2026",

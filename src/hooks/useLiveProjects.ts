@@ -1,49 +1,45 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Project } from "@/types/project";
+import type { LiveViewsSource, Project } from "@/types/project";
 
-/** Same endpoint the DesignEng sponsor page reads its visit count from. */
-const DESIGNENG_STATS_URL = "https://api.designeng.tools/api/v1/sponsors/pricing";
+type ViewCounts = Partial<Record<LiveViewsSource, number | null>>;
 
-/** Same rounding as designeng.tools/sponsor: 55,400 → "55k+". */
-function formatVisits(visits: number) {
-  if (visits >= 1_000_000) return `${Math.floor(visits / 1_000_000)}M+`;
-  if (visits >= 1_000) return `${Math.floor(visits / 1_000)}K+`;
-  return visits.toLocaleString();
+/** Same rounding as designeng.tools/sponsor: 55,400 → "55K+". */
+function formatViews(views: number) {
+  if (views >= 1_000_000) return `${Math.floor(views / 1_000_000)}M+`;
+  if (views >= 1_000) return `${Math.floor(views / 1_000)}K+`;
+  return views.toLocaleString();
 }
 
 // One request per page load, shared by every component that lists projects.
-let visitsPromise: Promise<number | null> | null = null;
-function fetchDesignEngVisits() {
-  visitsPromise ??= fetch(DESIGNENG_STATS_URL)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((body) => {
-      const v = body?.data?.siteVisits;
-      return typeof v === "number" && v > 0 ? v : null;
-    })
+let viewsPromise: Promise<ViewCounts | null> | null = null;
+function fetchViews() {
+  viewsPromise ??= fetch("/api/project-views")
+    .then((r) => (r.ok ? (r.json() as Promise<ViewCounts>) : null))
     .catch(() => null);
-  return visitsPromise;
+  return viewsPromise;
 }
 
-/** Replaces static badges with live numbers where a project has a `liveBadge` source. Falls back to `badge`. */
+/** Replaces static badges with live monthly page views where a project has a `liveBadge` source. Falls back to `badge`. */
 export function useLiveProjects<T extends Project>(projects: T[]): T[] {
-  const [visits, setVisits] = useState<number | null>(null);
-  const needsVisits = projects.some((p) => p.liveBadge === "designengVisits");
+  const [views, setViews] = useState<ViewCounts | null>(null);
+  const needsViews = projects.some((p) => p.liveBadge);
 
   useEffect(() => {
-    if (!needsVisits) return;
+    if (!needsViews) return;
     let alive = true;
-    fetchDesignEngVisits().then((v) => alive && setVisits(v));
+    fetchViews().then((v) => alive && setViews(v));
     return () => {
       alive = false;
     };
-  }, [needsVisits]);
+  }, [needsViews]);
 
   return useMemo(() => {
-    if (visits === null) return projects;
-    return projects.map((p) =>
-      p.liveBadge === "designengVisits" ? { ...p, badge: `${formatVisits(visits)} visits/m` } : p,
-    );
-  }, [projects, visits]);
+    if (!views) return projects;
+    return projects.map((p) => {
+      const count = p.liveBadge ? views[p.liveBadge] : null;
+      return typeof count === "number" ? { ...p, badge: `${formatViews(count)} views/m` } : p;
+    });
+  }, [projects, views]);
 }

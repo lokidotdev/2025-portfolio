@@ -11,6 +11,7 @@ import { useGlobalContext } from "@/context/globalContext";
 import { themeTokens } from "@/lib/theme";
 import SectionHeading from "./ui/SectionHeading";
 import {
+  Ribbon,
   HoverCorners,
   MetaLine,
   NewTabHint,
@@ -67,6 +68,7 @@ const SpotlightCard = ({
           priority={lead}
           className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
         />
+        {project.liveBadge && project.badge && <Ribbon text={project.badge} />}
       </div>
 
       <div className="flex flex-col gap-3 md:gap-4">
@@ -159,6 +161,11 @@ const IndexRow = ({
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="flex items-center gap-2 text-lg font-medium leading-[115%] tracking-[-0.02em] md:text-2xl">
             <span className="truncate">{project.name}</span>
+            {project.liveBadge && project.badge && (
+              <span className="hidden shrink-0 border border-(--color-brand) px-1.5 py-0.5 text-xs font-normal tracking-normal md:inline">
+                {project.badge}
+              </span>
+            )}
             <ArrowUpRight
               aria-hidden
               size={18}
@@ -172,6 +179,7 @@ const IndexRow = ({
           </p>
           <p className={`text-xs md:hidden ${tokens.faint}`}>
             {categoryList(project)}
+            {project.liveBadge && project.badge && ` · ${project.badge}`}
           </p>
         </div>
 
@@ -240,7 +248,7 @@ export default function Projectsv2() {
               <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 md:mb-6">
                 <h3 className="text-lg tracking-[-0.02em] md:text-2xl">More builds ({rest.length})</h3>
                 <p className={`text-xs md:text-sm ${tokens.subtle}`}>
-                  Client work, personal builds &amp; playground · each opens in a new tab
+                  Client work, personal builds &amp; playground
                 </p>
               </div>
               <ul className={`border-b ${tokens.border}`}>

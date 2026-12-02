@@ -12,7 +12,7 @@ import { useGlobalContext } from "@/context/globalContext";
 import { themeTokens, type ThemeTokens } from "@/lib/theme";
 import { siteConfig } from "@/lib/site";
 import SectionHeading from "./ui/SectionHeading";
-import { NewTabHint, categoryList, focusRing, hostOf, pad, splitPoints } from "./projects/shared";
+import { NewTabHint, Ribbon, categoryList, focusRing, hostOf, pad, splitPoints } from "./projects/shared";
 
 /*
  * Works: an index, not a gallery.
@@ -111,6 +111,55 @@ const FilterScroller = ({ children }: { children: ReactNode }) => {
   );
 };
 
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** One odometer wheel: a 0–9 strip that rolls to `digit`, from wherever it currently is. */
+const RollingDigit = ({ digit, delay }: { digit: number; delay: number }) => (
+  <span className="relative inline-block h-[1em] overflow-hidden">
+    <m.span
+      className="flex flex-col"
+      initial={{ y: "0em" }}
+      animate={{ y: `-${digit}em` }}
+      transition={{ type: "spring", bounce: 0, duration: 0.9, delay }}
+    >
+      {DIGITS.map((d) => (
+        <span key={d} className="h-[1em]">
+          {d}
+        </span>
+      ))}
+    </m.span>
+  </span>
+);
+
+/**
+ * Live monthly views at the row's right edge: the figure rolls into place like an
+ * odometer, followed by the unit on the same line.
+ */
+const ViewsStat = ({ text, tokens }: { text: string; tokens: ThemeTokens }) => {
+  const [figure] = text.split(" ");
+  return (
+    <span
+      className="flex shrink-0 items-center gap-2 whitespace-nowrap"
+      aria-label={`${figure} page views in the last month`}
+    >
+      <span aria-hidden className="flex text-lg font-medium leading-none tabular-nums tracking-[-0.02em] md:text-2xl">
+        {[...figure].map((ch, i) =>
+          /\d/.test(ch) ? (
+            <RollingDigit key={i} digit={Number(ch)} delay={i * 0.06} />
+          ) : (
+            <span key={i} className={`h-[1em] ${tokens.subtle}`}>
+              {ch}
+            </span>
+          ),
+        )}
+      </span>
+      <span aria-hidden className={`text-xs tracking-[0.02em] md:text-sm ${tokens.faint}`}>
+        page views/m
+      </span>
+    </span>
+  );
+};
+
 /** Screenshot, summary, stack, build notes and the live link. Shared by the pane and the accordion. */
 const ProjectDetail = ({
   project,
@@ -148,6 +197,7 @@ const ProjectDetail = ({
             fetchPriority={eager ? "high" : "auto"}
             className="object-cover object-top transition-transform duration-700 ease-out group-hover/img:scale-[1.02] motion-reduce:transition-none"
           />
+          {project.liveBadge && project.badge && <Ribbon text={project.badge} />}
         </a>
       )}
 
@@ -240,11 +290,6 @@ export default function WorksPage() {
   const [active, setActive] = useState<string | null>(null);
 
   const projects = useLiveProjects(useMemo(() => getProjectsForPage("projects"), []));
-  const counts = useMemo(() => {
-    const c: Record<Filter, number> = { all: projects.length, frontend: 0, fullstack: 0, aiSlop: 0 };
-    for (const p of projects) for (const cat of p.categories) c[cat]++;
-    return c;
-  }, [projects]);
 
   // Numbers belong to a project, not to its position in a filtered list.
   const visible = useMemo(
@@ -288,7 +333,7 @@ export default function WorksPage() {
             className="mb-10 md:mb-16"
           />
 
-          {/* Filters + result count */}
+          {/* Filters */}
           <div className={`mb-2 flex flex-col gap-2 border-b pb-4 ${tokens.border}`}>
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
               <FilterScroller>
@@ -306,19 +351,11 @@ export default function WorksPage() {
                     >
                       <Bracket side="left" show={on} />
                       {f.label}
-                      <span className={`hidden text-xs tabular-nums md:inline ${on ? "" : tokens.faint}`}>
-                        {counts[f.value]}
-                      </span>
                       <Bracket side="right" show={on} />
                     </button>
                   );
                 })}
               </FilterScroller>
-              <p aria-live="polite" className={`hidden text-xs tabular-nums md:block md:text-sm ${tokens.faint}`}>
-                {filter === "all"
-                  ? `${projects.length} works`
-                  : `${visible.length} of ${projects.length} works`}
-              </p>
             </div>
             {activeFilter.note && (
               <p className={`text-xs md:text-sm ${tokens.subtle}`}>{activeFilter.note}</p>
@@ -386,12 +423,12 @@ export default function WorksPage() {
                           >
                             {project.name}
                           </span>
-                          <span className="flex items-center gap-2">
-                            <span className={`text-xs md:hidden ${tokens.faint}`}>
-                              {categoryList(project)}
-                            </span>
+                          <span className={`text-xs md:hidden ${tokens.faint}`}>
+                            {categoryList(project)}
                           </span>
                         </span>
+
+                        {project.liveBadge && project.badge && <ViewsStat text={project.badge} tokens={tokens} />}
 
                         <ChevronDown
                           aria-hidden
