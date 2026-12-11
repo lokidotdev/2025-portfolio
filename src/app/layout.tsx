@@ -46,7 +46,14 @@ export const metadata: Metadata = {
     title: "Lokesh Yadav (Loki) - Design Engineer Portfolio",
     description:
       "Design Engineer specializing in React, Next.js, TypeScript, Node.js, PostgreSQL, real-time systems, and performance-focused web applications.",
-    images: [{ url: siteConfig.ogImage, alt: "Lokesh Yadav Portfolio" }],
+    images: [
+      {
+        url: siteConfig.ogImage,
+        width: 1200,
+        height: 630,
+        alt: "Lokesh Yadav, Design Engineer",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
