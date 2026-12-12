@@ -177,6 +177,27 @@ body {
   background-color: var(--color-surface-raised);
 }
 
+/* Theme switch (lib/themeTransition.ts): the new theme is revealed over the
+   old one by a per-frame dither mask, so only the new snapshot is masked. The
+   default cross-fade is off, and color transitions pause so nothing fades a
+   second time inside the revealed area. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 html.lenis,
 html.lenis body {
   height: auto;

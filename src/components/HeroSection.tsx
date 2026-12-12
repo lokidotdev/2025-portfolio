@@ -46,7 +46,7 @@ const HeroSection = () => {
 
   return (
     <div
-      className={`${bg} ${text} transition-colors flex h-svh min-h-[560px] max-h-[760px] w-full flex-col md:min-h-[640px] md:max-h-[1000px]`}
+      className={`${bg} ${text} flex h-svh min-h-[560px] max-h-[760px] w-full flex-col md:min-h-[640px] md:max-h-[1000px]`}
     >
       <main className="mx-auto p-4 md:p-20 flex w-full max-w-7xl flex-1 flex-col justify-center items-center gap-12 md:gap-20">
         <m.h1

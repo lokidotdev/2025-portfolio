@@ -19,7 +19,7 @@ const HeroNavbar = () => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const { darkTheme, setDarkTheme } = useGlobalContext();
+  const { darkTheme, darkTarget, toggleTheme } = useGlobalContext();
   const { text, bg, border } = themeTokens(darkTheme);
 
   // close the mobile menu whenever we land on a new route
@@ -38,22 +38,25 @@ const HeroNavbar = () => {
   const themeToggle = (
     <button
       type="button"
-      onClick={() => setDarkTheme((prev) => !prev)}
-      aria-label={darkTheme ? "Switch to light theme" : "Switch to dark theme"}
-      aria-pressed={darkTheme}
-      title={darkTheme ? "Light mode" : "Dark mode"}
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }}
+      aria-label={darkTarget ? "Switch to light theme" : "Switch to dark theme"}
+      aria-pressed={darkTarget}
+      title={darkTarget ? "Light mode" : "Dark mode"}
       className="relative h-5 w-5 cursor-pointer hover:text-brand"
     >
       <AnimatePresence initial={false} mode="wait">
         <m.span
-          key={darkTheme ? "sun" : "moon"}
+          key={darkTarget ? "sun" : "moon"}
           initial={{ opacity: 0, rotate: -90 }}
           animate={{ opacity: 1, rotate: 0 }}
           exit={{ opacity: 0, rotate: 90 }}
           transition={{ duration: 0.15 }}
           className="absolute inset-0"
         >
-          {darkTheme ? (
+          {darkTarget ? (
             <Sun size={20} strokeWidth={1.75} />
           ) : (
             <Moon size={20} strokeWidth={1.75} />
@@ -65,7 +68,7 @@ const HeroNavbar = () => {
 
   return (
     <header
-      className={`w-full h-fit z-100 fixed top-0 left-0 border-b transition-colors ${bg} ${text} ${
+      className={`w-full h-fit z-100 fixed top-0 left-0 border-b ${bg} ${text} ${
         isScrolled ? border : "border-transparent"
       }`}
     >

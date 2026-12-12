@@ -153,7 +153,7 @@ function CopyEmail({ muted, pillBorder }: { muted: string; pillBorder: string })
 
   const Icon = copied ? Check : Copy;
   return (
-    <div className={`flex min-h-11 min-w-0 items-center rounded-full border ${pillBorder} pl-4 pr-1`}>
+    <div className={`flex min-h-11 min-w-0 items-center border ${pillBorder} pl-4 pr-1 sm:flex-1 md:flex-none`}>
       <a
         href={`mailto:${siteConfig.email}`}
         className={`min-w-0 flex-1 truncate text-sm underline-offset-4 hover:underline ${muted} ${focusRing}`}
@@ -165,7 +165,7 @@ function CopyEmail({ muted, pillBorder }: { muted: string; pillBorder: string })
         onClick={copy}
         aria-label={copied ? "Email address copied" : "Copy email address"}
         title={copied ? "Copied" : "Copy email address"}
-        className={`grid size-9 shrink-0 place-items-center rounded-full transition-[opacity,scale] duration-100 ease-out hover:opacity-100 active:scale-90 ${
+        className={`grid size-9 shrink-0 place-items-center transition-[opacity,scale] duration-100 ease-out hover:opacity-100 active:scale-90 ${
           copied ? "opacity-100" : "opacity-70"
         } ${focusRing}`}
       >
@@ -253,12 +253,12 @@ export default function AboutPage() {
                 <p className={`text-base ${muted}`}>Design engineer</p>
               </div>
 
-              {/* One strong action, then quieter ways to reach me. Mobile skips the
-                  CTA here because the page closes with it instead. */}
-              <div className="flex flex-col gap-2.5 md:max-w-xs">
+              {/* One strong action, then quieter ways to reach me. Stacked on
+                  phones, side by side on tablets, stacked again in the sidebar. */}
+              <div className="flex flex-col gap-2.5 sm:flex-row md:max-w-xs md:flex-col">
                 <Link
                   href="/connect"
-                  className={`group hidden min-h-12 items-center justify-between rounded-full px-5 text-base transition-[scale,background-color] duration-100 ease-out active:scale-[0.98] md:flex ${
+                  className={`group flex min-h-12 items-center justify-between px-5 text-base transition-[scale,background-color] duration-100 ease-out active:scale-[0.98] sm:flex-1 md:flex-none ${
                     darkTheme ? "bg-on-dark text-ink hover:bg-on-dark/90" : "bg-ink text-on-dark hover:bg-ink-light"
                   } ${focusRing}`}
                 >
@@ -283,7 +283,7 @@ export default function AboutPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         title={s.platform}
-                        className={`grid size-11 place-items-center rounded-full border ${pillBorder} transition-[scale,border-color] duration-100 ease-out hover:border-(--color-brand) active:scale-95 ${focusRing}`}
+                        className={`grid size-11 place-items-center border ${pillBorder} transition-[scale,border-color] duration-100 ease-out hover:border-(--color-brand) active:scale-95 ${focusRing}`}
                       >
                         {Icon ? <Icon size={18} /> : <ArrowUpRight aria-hidden size={18} strokeWidth={1.75} />}
                         <span className="sr-only">
