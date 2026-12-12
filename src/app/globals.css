@@ -178,7 +178,7 @@ body {
 }
 
 /* Theme switch (lib/themeTransition.ts): the new theme is revealed over the
-   old one by a per-frame dither mask, so only the new snapshot is masked. The
+   old one by a per-frame dither clip path, so only the new snapshot is clipped. The
    default cross-fade is off, and color transitions pause so nothing fades a
    second time inside the revealed area. */
 ::view-transition-old(root),
@@ -187,9 +187,18 @@ body {
   mix-blend-mode: normal;
 }
 
+/* Hidden until the reveal's first frame takes over, so a slow phone never
+   flashes the whole new theme before the dither starts. */
 ::view-transition-new(root) {
-  mask-size: 100% 100%;
-  mask-repeat: no-repeat;
+  clip-path: polygon(0 0, 0 0, 0 0);
+}
+
+/* Clicks during the switch land on <html> (see HeroNavbar); fast repeat
+   presses would otherwise select whatever text they hit. */
+.theme-switching,
+.theme-switching * {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .theme-switching *,

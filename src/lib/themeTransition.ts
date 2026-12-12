@@ -3,7 +3,7 @@
  * (Bayer 8x8) dither of crisp square pixels, over a snapshot of the old one.
  *
  * Uses the View Transitions API: the browser snapshots the page before and
- * after the switch, and each frame we set an SVG mask on the incoming snapshot
+ * after the switch, and each frame we set a clip path on the incoming snapshot
  * (`::view-transition-new(root)`) saying which pixels already show the new
  * theme. Because the whole page is one snapshot, every section changes in the
  * same frame. Ported from oxyn's `bayer-dither` effect.
@@ -58,10 +58,13 @@ const rect = (x: number, y: number, w: number, h: number) =>
 type Reveal = { w: number; h: number; x: number; y: number; reach: number };
 
 /**
- * The mask at eased progress p, as an SVG data URL in viewport px. Filled
- * pixels in one column merge into a single rect so the path stays small.
+ * The revealed area at eased progress p, as a CSS `clip-path: path()` in
+ * viewport px. Filled pixels in one column merge into a single rect so the
+ * path stays small. A clip path applies in the same frame it's set, unlike an
+ * image mask, which has to load and decode first (on phones that gap showed
+ * the whole new theme for a frame, as a blink).
  */
-function ditherMask(r: Reveal, p: number) {
+function ditherClip(r: Reveal, p: number) {
   const front = p * (r.reach + BAND);
   let d = "";
   for (let ix = 0, cx = PX / 2; cx - PX / 2 < r.w; ix++, cx += PX) {
@@ -78,9 +81,11 @@ function ditherMask(r: Reveal, p: number) {
     }
     if (run >= 0) d += rect(cx - PX / 2, run, PX, iy * PX - run);
   }
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${r.w}' height='${r.h}'><path d='${d}'/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  return d ? `path('${d}')` : HIDDEN;
 }
+
+/** A clip that shows nothing. */
+const HIDDEN = "polygon(0 0, 0 0, 0 0)";
 
 /** A reversed reveal takes its share of the full duration, but never less than this fraction of it. */
 const MIN_LEG = 0.35;
@@ -102,35 +107,40 @@ type Run = {
 let run: Run | undefined;
 
 function reveal(root: HTMLElement, cur: Run, x: number, y: number, reduce: boolean) {
-  const w = innerWidth;
-  const h = innerHeight;
+  // The snapshot can be taller than the visible viewport on phones (it
+  // covers the area under the browser toolbars), so clip over that too.
+  const w = document.documentElement.clientWidth;
+  const h = Math.max(innerHeight, document.documentElement.clientHeight, visualViewport?.height ?? 0) + 120;
   const r: Reveal = { w, h, x, y, reach: Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) };
-  const fade = (p: number) => `linear-gradient(rgb(0 0 0 / ${p}), rgb(0 0 0 / ${p}))`;
   const ease = reduce ? (u: number) => u : REVEAL_EASE;
   const duration = reduce ? FADE_DURATION : DURATION;
 
   // An endless animation on the pseudo-element holds the transition open and
-  // carries the per-frame mask, without restyling the page each frame.
-  let mask = fade(0);
-  const hold = root.animate([{ maskImage: mask }, { maskImage: mask }], {
+  // carries the per-frame clip (or, for reduced motion, opacity), without
+  // restyling the page each frame.
+  type Frame = { clipPath: string; opacity: number };
+  let shown: Frame = reduce ? { clipPath: "none", opacity: 0 } : { clipPath: HIDDEN, opacity: 1 };
+  const hold = root.animate([shown, shown], {
     duration: 1000,
     iterations: Infinity,
     pseudoElement: "::view-transition-new(root)",
   });
   cur.transition.finished.finally(() => hold.cancel());
-  const show = (next: string) => {
-    if (next === mask) return;
-    mask = next;
-    (hold.effect as KeyframeEffect).setKeyframes([{ maskImage: next }, { maskImage: next }]);
+  const show = (next: Frame) => {
+    if (next.clipPath === shown.clipPath && next.opacity === shown.opacity) return;
+    shown = next;
+    (hold.effect as KeyframeEffect).setKeyframes([next, next]);
   };
+  const at = (p: number): Frame =>
+    reduce ? { clipPath: "none", opacity: p } : { clipPath: ditherClip(r, p), opacity: 1 };
 
   const settle = (goal: 0 | 1) => {
     cur.ended = true;
-    if (goal === 1) show("none");
+    if (goal === 1) show({ clipPath: "none", opacity: 1 });
     else {
       // Rewound all the way: the new snapshot is fully hidden, so the page can
       // go back to the old theme unseen.
-      show(fade(0));
+      show(at(0));
       cur.toggle();
     }
     cur.transition.skipTransition();
@@ -140,7 +150,6 @@ function reveal(root: HTMLElement, cur: Run, x: number, y: number, reduce: boole
   // the reveal is toward the current goal, so a turnaround never jumps.
   let p = 0;
   let leg = { from: 0, goal: cur.goal, start: performance.now(), length: duration };
-  let busy = false;
 
   const frame = (now: number) => {
     if (cur.ended || run !== cur) return;
@@ -156,22 +165,7 @@ function reveal(root: HTMLElement, cur: Run, x: number, y: number, reduce: boole
     const u = Math.min(1, Math.max(0, (now - leg.start) / leg.length));
     p = leg.from + (leg.goal - leg.from) * ease(u);
     if (u >= 1 || (leg.goal === 0 && p <= 0)) return settle(leg.goal);
-    if (reduce) show(fade(p));
-    else if (!busy) {
-      // Decode each mask before swapping it in, so the previous one stays up
-      // while the next loads and the reveal never blanks out.
-      busy = true;
-      const url = ditherMask(r, p);
-      const img = new Image();
-      img.src = url;
-      img
-        .decode()
-        .then(() => {
-          if (!cur.ended && run === cur) show(`url("${url}")`);
-        })
-        .catch(() => {})
-        .finally(() => (busy = false));
-    }
+    show(at(p));
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

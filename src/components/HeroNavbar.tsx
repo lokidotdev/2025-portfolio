@@ -3,7 +3,7 @@
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { useGlobalContext } from "@/context/globalContext";
 import { themeTokens } from "@/lib/theme";
@@ -35,17 +35,63 @@ const HeroNavbar = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // When the toggle was last pressed. Fast repeat presses count as double and
+  // triple clicks, which the browser turns into a text selection wherever they
+  // land, so selection stays blocked for a moment after each press.
+  const lastPress = useRef(0);
+
+  const toggleFrom = (el: Element) => {
+    lastPress.current = performance.now();
+    const r = el.getBoundingClientRect();
+    toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  };
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const switching = () =>
+      root.classList.contains("theme-switching") || performance.now() - lastPress.current < 700;
+
+    // While the theme switch animates, Chrome sends every click to <html>
+    // instead of the element under the pointer, so the toggle never hears a
+    // second press. Hand any that land on a visible toggle to it, so pressing
+    // again mid-switch reverses the reveal.
+    const onClick = (e: MouseEvent) => {
+      if (e.target !== root || !root.classList.contains("theme-switching")) return;
+      for (const el of document.querySelectorAll("[data-theme-toggle]")) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          toggleFrom(el);
+          return;
+        }
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      const onToggle = e.target instanceof Element && e.target.closest("[data-theme-toggle]");
+      if (e.detail > 1 && (onToggle || switching())) e.preventDefault();
+    };
+    const onSelectStart = (e: Event) => {
+      if (switching()) e.preventDefault();
+    };
+    document.addEventListener("click", onClick);
+    document.addEventListener("mousedown", onMouseDown, true);
+    document.addEventListener("selectstart", onSelectStart, true);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("mousedown", onMouseDown, true);
+      document.removeEventListener("selectstart", onSelectStart, true);
+    };
+  });
+
   const themeToggle = (
     <button
       type="button"
-      onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-      }}
+      data-theme-toggle
+      onClick={(e) => toggleFrom(e.currentTarget)}
       aria-label={darkTarget ? "Switch to light theme" : "Switch to dark theme"}
       aria-pressed={darkTarget}
       title={darkTarget ? "Light mode" : "Dark mode"}
-      className="relative h-5 w-5 cursor-pointer hover:text-brand"
+      className="relative h-5 w-5 cursor-pointer touch-manipulation select-none hover:text-brand"
     >
       <AnimatePresence initial={false} mode="wait">
         <m.span
