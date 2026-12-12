@@ -1,14 +1,10 @@
 "use client";
 
 import { MotionConfig, m } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
 import { useGlobalContext } from "@/context/globalContext";
 import SectionHeading from "./ui/SectionHeading";
 import { themeTokens } from "@/lib/theme";
-import { siteConfig } from "@/lib/site";
-import { focusRing } from "./projects/shared";
 import {
-  buildingSince,
   experiences,
   formatDate,
   type ExperienceItem,
@@ -56,7 +52,7 @@ const Row = ({
 
 export default function ExperienceSection() {
   const { darkTheme } = useGlobalContext();
-  const { text, subtle, faint, border } = themeTokens(darkTheme);
+  const { text, subtle } = themeTokens(darkTheme);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -73,35 +69,11 @@ export default function ExperienceSection() {
             className="mb-12 md:mb-24"
           />
 
-          {/* The summary a skimmer would otherwise have to work out from the list */}
-          <p className={`mb-4 text-xs md:mb-6 md:text-sm ${faint}`}>
-            Building for the web since {buildingSince}
-          </p>
-
-          <ol className={`border-t ${border}`}>
+          <ol>
             {experiences.map((item, index) => (
               <Row key={item.id} item={item} index={index} darkTheme={darkTheme} />
             ))}
           </ol>
-
-          {/* A way onward instead of a dead end */}
-          <div className="mt-8 flex justify-end md:mt-12">
-            <a
-              href={siteConfig.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`group inline-flex min-h-11 items-center gap-1.5 text-sm md:text-base ${focusRing}`}
-            >
-              <span className="underline-offset-4 group-hover:underline">See full history on LinkedIn</span>
-              <ArrowUpRight
-                aria-hidden
-                size={16}
-                strokeWidth={1.75}
-                className="text-(--color-brand) transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </div>
         </div>
       </section>
     </MotionConfig>

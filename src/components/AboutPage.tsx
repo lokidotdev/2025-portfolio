@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { MotionConfig, m } from "motion/react";
-import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Github, Linkedin } from "lucide-react";
 import toast from "react-hot-toast";
 import { useGlobalContext } from "@/context/globalContext";
 import SectionHeading from "./ui/SectionHeading";
@@ -15,9 +15,6 @@ import { socialLinks } from "@/constants/socialLinks";
 import { useLiveProjects } from "@/hooks/useLiveProjects";
 import { projectsList } from "@/constants/projectData";
 import { buildingSince, experiences, formatDate } from "@/constants/experience";
-
-/** Flip to false when not taking work — the chip and its note follow. */
-const OPEN_TO_WORK = true;
 
 const current = experiences.filter((e) => !e.end);
 const dayJob = current.find((e) => e.company !== "Self-Employed") ?? current[0];
@@ -39,21 +36,6 @@ const stack: { label: string; items: string[] }[] = [
   { label: "Databases", items: ["PostgreSQL", "MongoDB", "Redis", "Prisma"] },
   { label: "DevOps", items: ["Docker", "GitHub Actions", "Vercel", "Cloudflare"] },
   { label: "Tools", items: ["Git/GitHub", "Figma"] },
-];
-
-const principles: { title: string; body: string }[] = [
-  {
-    title: "Details make the product",
-    body: "The gap between good and great hides in easing curves, optical alignment, and the pixels nobody names but everybody feels.",
-  },
-  {
-    title: "Ship, then refine",
-    body: "Something real in front of people early beats polish in a vacuum. I iterate from there.",
-  },
-  {
-    title: "Design and code are one craft",
-    body: "I move between Figma and the editor, so the intent survives all the way to production.",
-  },
 ];
 
 const reveal = {
@@ -138,29 +120,21 @@ function MoreLink({ href, children, external = false }: { href: string; children
   );
 }
 
-function Availability({ muted, darkTheme }: { muted: string; darkTheme: boolean }) {
-  return (
-    <div className="flex flex-col gap-1">
-      {/* Status chip: dot + words, never colour alone */}
-      <span className="inline-flex w-fit items-center gap-2 text-sm">
-        <span className="relative flex size-2" aria-hidden>
-          {OPEN_TO_WORK && (
-            <span className="absolute inset-0 animate-ping rounded-full bg-(--color-brand) opacity-60 motion-reduce:animate-none" />
-          )}
-          <span
-            className={`relative size-2 rounded-full ${
-              OPEN_TO_WORK ? "bg-(--color-brand)" : darkTheme ? "bg-on-dark/40" : "bg-ink/40"
-            }`}
-          />
-        </span>
-        {OPEN_TO_WORK ? "Open to new work" : "Not taking new work right now"}
-      </span>
-      {!OPEN_TO_WORK && <span className={`text-sm ${muted}`}>Still happy to chat, say hi</span>}
-    </div>
-  );
-}
+// Brand marks for the profile links. Lucide's GitHub/LinkedIn glyphs match its
+// stroke style; X has no Lucide icon, so it gets its own filled mark.
+const XMark = ({ size = 16 }: { size?: number }) => (
+  <svg aria-hidden viewBox="0 0 24 24" width={size - 2} height={size - 2} fill="currentColor">
+    <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
+  </svg>
+);
 
-function CopyEmail({ muted }: { muted: string }) {
+const socialIcons: Record<string, ComponentType<{ size?: number }>> = {
+  LinkedIn: ({ size }) => <Linkedin aria-hidden size={size} strokeWidth={1.75} />,
+  GitHub: ({ size }) => <Github aria-hidden size={size} strokeWidth={1.75} />,
+  X: XMark,
+};
+
+function CopyEmail({ muted, pillBorder }: { muted: string; pillBorder: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -179,10 +153,10 @@ function CopyEmail({ muted }: { muted: string }) {
 
   const Icon = copied ? Check : Copy;
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className={`flex min-h-11 min-w-0 items-center rounded-full border ${pillBorder} pl-4 pr-1`}>
       <a
         href={`mailto:${siteConfig.email}`}
-        className={`min-w-0 truncate text-sm underline-offset-4 hover:underline ${muted} ${focusRing}`}
+        className={`min-w-0 flex-1 truncate text-sm underline-offset-4 hover:underline ${muted} ${focusRing}`}
       >
         {siteConfig.email}
       </a>
@@ -191,7 +165,7 @@ function CopyEmail({ muted }: { muted: string }) {
         onClick={copy}
         aria-label={copied ? "Email address copied" : "Copy email address"}
         title={copied ? "Copied" : "Copy email address"}
-        className={`grid size-11 shrink-0 place-items-center rounded-sm transition-opacity hover:opacity-100 ${
+        className={`grid size-9 shrink-0 place-items-center rounded-full transition-[opacity,scale] duration-100 ease-out hover:opacity-100 active:scale-90 ${
           copied ? "opacity-100" : "opacity-70"
         } ${focusRing}`}
       >
@@ -226,7 +200,7 @@ function Section({
 export default function AboutPage() {
   const liveSelectedWork = useLiveProjects(selectedWork);
   const { darkTheme } = useGlobalContext();
-  const { text, border } = themeTokens(darkTheme);
+  const { text, border, inputBorder: pillBorder } = themeTokens(darkTheme);
   // The shared subtle/faint tokens are tuned for large type; body-size text on
   // this page uses a slightly stronger step so it clears 4.5:1 on both themes.
   const muted = darkTheme ? "text-on-dark/65" : "text-ink/75";
@@ -279,32 +253,46 @@ export default function AboutPage() {
                 <p className={`text-base ${muted}`}>Design engineer</p>
               </div>
 
-              <Availability muted={muted} darkTheme={darkTheme} />
-
-              <div className={`flex flex-col gap-2 border-t ${border} pt-4 md:pt-6`}>
-                {/* One action here: "Book a call" is already in the navbar, and on
-                    mobile the page closes with this same CTA instead. */}
-                <div className="hidden text-lg md:block">
-                  <BracketLink href="/connect" label="GET IN TOUCH" accent={accent} />
-                </div>
-                <CopyEmail muted={muted} />
+              {/* One strong action, then quieter ways to reach me. Mobile skips the
+                  CTA here because the page closes with it instead. */}
+              <div className="flex flex-col gap-2.5 md:max-w-xs">
+                <Link
+                  href="/connect"
+                  className={`group hidden min-h-12 items-center justify-between rounded-full px-5 text-base transition-[scale,background-color] duration-100 ease-out active:scale-[0.98] md:flex ${
+                    darkTheme ? "bg-on-dark text-ink hover:bg-on-dark/90" : "bg-ink text-on-dark hover:bg-ink-light"
+                  } ${focusRing}`}
+                >
+                  Get in touch
+                  <ArrowRight
+                    aria-hidden
+                    size={18}
+                    strokeWidth={1.75}
+                    className="text-(--color-brand) transition-transform duration-300 group-hover:translate-x-1"
+                  />
+                </Link>
+                <CopyEmail muted={muted} pillBorder={pillBorder} />
               </div>
 
-              <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Profiles">
-                {socialLinks.map((s) => (
-                  <li key={s.platform}>
-                    <a
-                      href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`group inline-flex min-h-11 items-center gap-1 ${focusRing}`}
-                    >
-                      <span className="underline-offset-4 group-hover:underline">{s.platform}</span>
-                      <ArrowUpRight aria-hidden size={14} strokeWidth={1.75} className={muted} />
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  </li>
-                ))}
+              <ul className="flex gap-2" aria-label="Profiles">
+                {socialLinks.map((s) => {
+                  const Icon = socialIcons[s.platform];
+                  return (
+                    <li key={s.platform}>
+                      <a
+                        href={s.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={s.platform}
+                        className={`grid size-11 place-items-center rounded-full border ${pillBorder} transition-[scale,border-color] duration-100 ease-out hover:border-(--color-brand) active:scale-95 ${focusRing}`}
+                      >
+                        {Icon ? <Icon size={18} /> : <ArrowUpRight aria-hidden size={18} strokeWidth={1.75} />}
+                        <span className="sr-only">
+                          {s.platform} (opens in a new tab)
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             </m.aside>
 
@@ -337,15 +325,7 @@ export default function AboutPage() {
                 </dl>
               </m.div>
 
-              <Section
-                id="about-path"
-                label="Path so far"
-                footer={
-                  <MoreLink href={siteConfig.linkedin} external>
-                    Full history on LinkedIn
-                  </MoreLink>
-                }
-              >
+              <Section id="about-path" label="Path so far">
                 <ol className={`border-t ${border}`}>
                   {experiences.map((e) => (
                     <li
@@ -423,25 +403,6 @@ export default function AboutPage() {
                     </div>
                   ))}
                 </div>
-              </Section>
-
-              <Section id="about-principles" label="How I work">
-                <ol className={`border-t ${border}`}>
-                  {principles.map((p, i) => (
-                    <li
-                      key={p.title}
-                      className={`grid grid-cols-1 gap-2 border-b ${border} py-6 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6`}
-                    >
-                      <span aria-hidden className={`text-sm tabular-nums ${muted} sm:pt-1.5`}>
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <div className="flex max-w-xl flex-col gap-2">
-                        <h3 className="text-xl font-light leading-[120%] tracking-[-0.02em] md:text-2xl">{p.title}</h3>
-                        <p className={`text-base leading-[155%] ${muted}`}>{p.body}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
               </Section>
 
               {/* On desktop the sticky profile already holds the next step; on

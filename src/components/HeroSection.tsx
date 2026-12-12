@@ -58,11 +58,14 @@ const HeroSection = () => {
               backdropFilter: "blur(0px)",
             }
           }
-          className="hidden md:block hero-heading w-full text-center italic md:text-[8vw] font-thin tracking-[-8%] leading-[100%]"
+          className="hidden md:flex md:justify-center hero-heading w-full text-center italic md:text-[8vw] font-thin tracking-[-8%] leading-[100%]"
         >
           <ProximityText
             text="DESiGN ENGiNEER"
-            className="justify-center"
+            // The italic R overhangs its box on the right while the D's ink starts
+            // inside its box on the left, so the ink sits ~0.1em right of centre.
+            // Right padding widens the box by twice that, pulling the ink back.
+            className="justify-center pr-[0.2em]"
             maxDistance={200}
             minWeight={100}
             maxWeight={700}

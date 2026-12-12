@@ -46,8 +46,6 @@ export function StatefulButton({
   return (
     <m.button
       ref={scope}
-      whileTap={{ scale: 0.95 }}
-      whileHover={{ scale: 1.02 }}
       disabled={disabled ?? status !== "idle"}
       className={cn(
         "flex min-w-30 cursor-pointer items-center justify-center gap-2 py-3 tracking-wide ring-offset-2 transition duration-200 disabled:cursor-not-allowed disabled:opacity-60",

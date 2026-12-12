@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { CircleAlert } from "lucide-react";
+import { ArrowRight, CircleAlert } from "lucide-react";
 import { useGlobalContext } from "@/context/globalContext";
 import { StatefulButton, type ButtonStatus } from "./ui/stateful-button";
 import { contactSchema, type ContactInput } from "@/lib/validations";
@@ -155,8 +155,7 @@ export default function ContactForm() {
         return (
           <div key={name} className="flex flex-col gap-2">
             <label htmlFor={name} className={`text-xs md:text-sm ${subtle}`}>
-              [ {label}
-              <span aria-hidden className="text-(--color-brand)">*</span> ]
+              [ {label} <span className="text-(--color-brand)">]</span>
             </label>
 
             {name === "message" ? (
@@ -212,9 +211,23 @@ export default function ContactForm() {
         <StatefulButton
           type="submit"
           status={status}
-          className="w-full bg-brand-soft font-semibold text-ink hover:opacity-90 sm:max-w-xs"
+          // Press feedback lands on pointer-down (a quick dim), and hover only
+          // nudges the arrow toward where the message is going — no size change.
+          className={`group w-full font-semibold transition-[background-color,opacity] duration-100 ease-out active:opacity-80 sm:max-w-xs ${
+            darkTheme ? "bg-on-dark text-ink hover:bg-on-dark/90" : "bg-ink text-on-dark hover:bg-ink-light"
+          }`}
         >
-          {status === "loading" ? "Sending…" : status === "success" ? "Sent" : "Send message"}
+          <span className="flex items-center gap-2">
+            {status === "loading" ? "Sending…" : status === "success" ? "Sent" : "Send message"}
+            {status === "idle" && (
+              <ArrowRight
+                aria-hidden
+                size={18}
+                strokeWidth={2}
+                className="text-(--color-brand) transition-transform duration-300 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none"
+              />
+            )}
+          </span>
         </StatefulButton>
       </div>
     </form>

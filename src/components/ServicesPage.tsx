@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { m } from "motion/react";
-import { ArrowDown, ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
 import axios from "axios";
 import { useGlobalContext } from "@/context/globalContext";
 import ProximityText from "./ui/ProximityText";
@@ -119,10 +119,18 @@ export default function ServicesPage() {
         <div className="mb-16 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6 md:mb-24">
           <a
             href="#request"
-            className={`inline-flex min-h-12 items-center justify-center gap-2 bg-brand-soft px-6 font-semibold text-ink transition-opacity hover:opacity-90 ${focusRing}`}
+            className={`group inline-flex min-h-12 items-center justify-center gap-2 px-6 font-semibold transition-[background-color,opacity] duration-100 ease-out active:opacity-80 ${
+              darkTheme ? "bg-on-dark text-ink hover:bg-on-dark/90" : "bg-ink text-on-dark hover:bg-ink-light"
+            } ${focusRing}`}
           >
             Start a project
-            <ArrowDown aria-hidden size={18} strokeWidth={2} />
+            {/* Arrow points at the form below, so the hover nudge goes down too */}
+            <ArrowDown
+              aria-hidden
+              size={18}
+              strokeWidth={2}
+              className="text-(--color-brand) transition-transform duration-300 ease-out group-hover:translate-y-0.5 group-focus-visible:translate-y-0.5 motion-reduce:transition-none"
+            />
           </a>
           <a
             href={siteConfig.booking}
@@ -398,9 +406,22 @@ export default function ServicesPage() {
                       <StatefulButton
                         type="submit"
                         status={status}
-                        className="w-full max-w-xs bg-brand-soft px-6 font-semibold text-ink hover:opacity-90"
+                        // Same feedback as the Connect form: dim on press, arrow nudge on hover.
+                        className={`group w-full max-w-xs px-6 font-semibold transition-[background-color,opacity] duration-100 ease-out active:opacity-80 ${
+                          darkTheme ? "bg-on-dark text-ink hover:bg-on-dark/90" : "bg-ink text-on-dark hover:bg-ink-light"
+                        }`}
                       >
-                        {status === "loading" ? "Sending…" : "Send request"}
+                        <span className="flex items-center gap-2">
+                          {status === "loading" ? "Sending…" : "Send request"}
+                          {status === "idle" && (
+                            <ArrowRight
+                              aria-hidden
+                              size={18}
+                              strokeWidth={2}
+                              className="text-(--color-brand) transition-transform duration-300 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none"
+                            />
+                          )}
+                        </span>
                       </StatefulButton>
                       {sendFailed && (
                         <p role="alert" className="text-sm text-danger">
