@@ -7,7 +7,7 @@ import { themeTokens } from "@/lib/theme";
 import ProximityText from "./ui/ProximityText";
 import Typewriter from "./ui/Typewriter";
 import MagneticButton from "./ui/MagneticButton";
-import SocialHoverCard from "./SocialHoverCard";
+import { SocialHoverGroup, SocialHoverTrigger } from "./SocialHoverCard";
 import { m } from "motion/react";
 
 type Platform = "github" | "twitter";
@@ -222,11 +222,10 @@ const HeroSection = () => {
             </a>
           </MagneticButton>
 
-          <div className="hidden md:flex items-center gap-6">
+          <SocialHoverGroup darkTheme={darkTheme} className="hidden md:flex items-center gap-6">
             {socialLinks.map((link) => {
               const anchor = (
                 <Link
-                  key={link.label}
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -253,19 +252,13 @@ const HeroSection = () => {
                 </Link>
               );
 
-              return link.platform ? (
-                <SocialHoverCard
-                  key={link.label}
-                  platform={link.platform}
-                  darkTheme={darkTheme}
-                >
+              return (
+                <SocialHoverTrigger key={link.label} platform={link.platform}>
                   {anchor}
-                </SocialHoverCard>
-              ) : (
-                anchor
+                </SocialHoverTrigger>
               );
             })}
-          </div>
+          </SocialHoverGroup>
 
           <button
             type="button"
@@ -301,11 +294,10 @@ const HeroSection = () => {
           </button>
         </div>
 
-        <div className="md:hidden flex gap-4 w-full">
+        <SocialHoverGroup darkTheme={darkTheme} className="md:hidden flex gap-4 self-start">
           {socialLinks.map((link) => {
             const anchor = (
               <Link
-                key={link.label}
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -316,19 +308,13 @@ const HeroSection = () => {
               </Link>
             );
 
-            return link.platform ? (
-              <SocialHoverCard
-                key={link.label}
-                platform={link.platform}
-                darkTheme={darkTheme}
-              >
+            return (
+              <SocialHoverTrigger key={link.label} platform={link.platform}>
                 {anchor}
-              </SocialHoverCard>
-            ) : (
-              anchor
+              </SocialHoverTrigger>
             );
           })}
-        </div>
+        </SocialHoverGroup>
       </main>
     </div>
   );

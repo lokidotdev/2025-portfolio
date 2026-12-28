@@ -107,7 +107,29 @@ async function getGithub() {
   };
 }
 
-async function getLinkPreview(platform: "linkedin" | "twitter", url: string) {
+// x.com only serves a JS shell without profile metadata, so scraping its og:
+// tags never works. FxTwitter's public API returns the profile as JSON.
+async function getTwitter() {
+  const res = await fetchWithTimeout("https://api.fxtwitter.com/lokidotdev", {
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error("twitter fetch failed");
+
+  const { user } = await res.json();
+  if (!user?.name) throw new Error("twitter profile unavailable");
+
+  return {
+    live: true,
+    platform: "twitter",
+    title: user.name as string,
+    description: (user.description as string | null) || null,
+    image: (user.avatar_url as string | null)?.replace("_normal.", "_200x200.") ?? null,
+    followers: user.followers as number,
+    link: "https://x.com/lokidotdev",
+  };
+}
+
+async function getLinkPreview(platform: "linkedin", url: string) {
   const res = await fetchWithTimeout(url, {
     headers: BROWSER_HEADERS,
     next: { revalidate: 3600 },
@@ -146,9 +168,7 @@ export async function GET(request: NextRequest) {
       );
     }
     if (platform === "twitter") {
-      return NextResponse.json(
-        await getLinkPreview("twitter", "https://x.com/lokidotdev")
-      );
+      return NextResponse.json(await getTwitter());
     }
     return NextResponse.json({ error: "Unknown platform" }, { status: 400 });
   } catch {
